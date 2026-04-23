@@ -1,0 +1,1188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SupplierSentry-SignalsNLP | QIMA Adverse Event Detection</title>
+    <link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600;700;800&family=Fira+Code:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #a855f7;
+            --primary-glow: rgba(168, 85, 247, 0.4);
+            --accent: #ec4899;
+            --secondary: #8b5cf6;
+            --critical: #ef4444;
+            --warning: #f59e0b;
+            --info: #3b82f6;
+            --safe: #22c55e;
+            --bg-dark: #0a0416;
+            --bg-card: #140a22;
+            --bg-elevated: #1c0f2e;
+            --text-primary: #faf5ff;
+            --text-secondary: #c4b5fd;
+            --text-muted: #7c6c96;
+            --border: #2d1b4e;
+            --brand-gradient: linear-gradient(135deg, #a855f7 0%, #ec4899 50%, #f59e0b 100%);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Sora', sans-serif;
+            background: var(--bg-dark);
+            color: var(--text-primary);
+            min-height: 100vh;
+            background-image:
+                radial-gradient(ellipse at 20% 0%, rgba(168, 85, 247, 0.15) 0%, transparent 50%),
+                radial-gradient(ellipse at 80% 100%, rgba(236, 72, 153, 0.10) 0%, transparent 50%),
+                radial-gradient(ellipse at 50% 50%, rgba(245, 158, 11, 0.04) 0%, transparent 70%);
+        }
+
+        .header {
+            background: linear-gradient(180deg, rgba(168, 85, 247, 0.08) 0%, transparent 100%);
+            border-bottom: 1px solid var(--border);
+            padding: 0.75rem 2rem;
+            position: sticky;
+            top: 0; z-index: 100;
+            backdrop-filter: blur(20px);
+        }
+
+        .header-content {
+            max-width: 1800px; margin: 0 auto;
+            display: flex; justify-content: space-between; align-items: center;
+        }
+
+        .logo { display: flex; align-items: center; gap: 0.75rem; }
+
+        .logo-icon {
+            width: 46px; height: 46px;
+            background: var(--brand-gradient);
+            border-radius: 12px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1.4rem;
+            position: relative;
+        }
+
+        .logo-icon::after {
+            content: '';
+            position: absolute;
+            inset: -2px;
+            background: var(--brand-gradient);
+            border-radius: 14px;
+            z-index: -1;
+            opacity: 0.5;
+            filter: blur(8px);
+        }
+
+        .logo-text {
+            font-size: 1.5rem;
+            font-weight: 800;
+            background: var(--brand-gradient);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .logo-subtitle {
+            font-size: 0.6rem;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 3px;
+            font-weight: 500;
+        }
+
+        .header-badges { display: flex; gap: 0.4rem; }
+
+        .badge {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            padding: 0.35rem 0.7rem;
+            border-radius: 6px;
+            font-size: 0.65rem;
+            color: var(--text-secondary);
+            font-family: 'Fira Code', monospace;
+        }
+
+        .badge.live {
+            background: rgba(168, 85, 247, 0.15);
+            border-color: var(--primary);
+            color: var(--primary);
+        }
+
+        .badge.live::before {
+            content: '';
+            display: inline-block;
+            width: 6px; height: 6px;
+            background: var(--primary);
+            border-radius: 50%;
+            margin-right: 5px;
+            animation: livePulse 1.5s ease-in-out infinite;
+        }
+
+        @keyframes livePulse {
+            0%, 100% { opacity: 1; box-shadow: 0 0 0 0 var(--primary-glow); }
+            50% { opacity: 0.6; box-shadow: 0 0 0 8px transparent; }
+        }
+
+        .main { max-width: 1800px; margin: 0 auto; padding: 1.5rem 2rem; }
+
+        .hero { text-align: center; margin-bottom: 1.5rem; }
+
+        .hero h1 {
+            font-size: 2.4rem;
+            font-weight: 800;
+            margin-bottom: 0.4rem;
+            background: var(--brand-gradient);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .hero p { color: var(--text-secondary); font-size: 1rem; }
+
+        .workspace {
+            display: grid;
+            grid-template-columns: 1fr 420px;
+            gap: 1.25rem;
+        }
+
+        @media (max-width: 1300px) { .workspace { grid-template-columns: 1fr; } }
+
+        .card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            overflow: hidden;
+        }
+
+        .card-header {
+            padding: 1rem 1.25rem;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: linear-gradient(180deg, rgba(28, 15, 46, 0.6) 0%, transparent 100%);
+        }
+
+        .card-title {
+            font-size: 0.9rem;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .card-body { padding: 1.25rem; }
+
+        /* World Map */
+        .map-container {
+            position: relative;
+            background: var(--bg-dark);
+            border-radius: 12px;
+            overflow: hidden;
+            aspect-ratio: 2.1/1;
+            margin-bottom: 1rem;
+        }
+
+        .world-map {
+            width: 100%;
+            height: 100%;
+        }
+
+        .country-path {
+            fill: #1c0f2e;
+            stroke: #2d1b4e;
+            stroke-width: 0.3;
+            transition: fill 0.3s;
+        }
+
+        .country-path.affected {
+            fill: rgba(239, 68, 68, 0.3);
+        }
+
+        .incident-marker {
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .incident-marker .pulse-ring {
+            animation: markerPulse 2s ease-out infinite;
+            transform-origin: center;
+        }
+
+        @keyframes markerPulse {
+            0% { r: 4; opacity: 1; }
+            100% { r: 20; opacity: 0; }
+        }
+
+        .map-stats-bar {
+            position: absolute;
+            bottom: 0; left: 0; right: 0;
+            background: linear-gradient(transparent, rgba(10, 4, 22, 0.95));
+            padding: 2rem 1rem 1rem;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .stat-item { text-align: center; }
+
+        .stat-value {
+            font-size: 1.1rem;
+            font-weight: 700;
+            font-family: 'Fira Code', monospace;
+        }
+
+        .stat-value.feeds { color: var(--primary); }
+        .stat-value.incidents { color: var(--critical); }
+        .stat-value.suppliers { color: var(--warning); }
+        .stat-value.languages { color: var(--accent); }
+
+        .stat-label {
+            font-size: 0.6rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        /* Live News Feed */
+        .news-stream {
+            background: var(--bg-elevated);
+            border-radius: 12px;
+            padding: 1rem;
+            max-height: 380px;
+            overflow-y: auto;
+        }
+
+        .news-item {
+            background: var(--bg-dark);
+            border-radius: 10px;
+            padding: 0.85rem;
+            margin-bottom: 0.6rem;
+            border-left: 3px solid var(--primary);
+            animation: newsSlideIn 0.5s ease;
+        }
+
+        @keyframes newsSlideIn {
+            from { opacity: 0; transform: translateX(-12px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+        .news-item.critical { border-left-color: var(--critical); }
+        .news-item.warning { border-left-color: var(--warning); }
+        .news-item.info { border-left-color: var(--info); }
+
+        .news-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 0.35rem;
+            gap: 0.5rem;
+        }
+
+        .news-source {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+            font-size: 0.65rem;
+            color: var(--text-muted);
+            font-family: 'Fira Code', monospace;
+        }
+
+        .news-time {
+            font-size: 0.6rem;
+            color: var(--text-muted);
+            font-family: 'Fira Code', monospace;
+            white-space: nowrap;
+        }
+
+        .news-title {
+            font-size: 0.82rem;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+            line-height: 1.35;
+        }
+
+        .news-tags {
+            display: flex;
+            gap: 0.3rem;
+            flex-wrap: wrap;
+        }
+
+        .tag {
+            padding: 2px 7px;
+            border-radius: 4px;
+            font-size: 0.6rem;
+            font-weight: 600;
+            font-family: 'Fira Code', monospace;
+        }
+
+        .tag.category {
+            background: rgba(168, 85, 247, 0.15);
+            color: var(--primary);
+            border: 1px solid rgba(168, 85, 247, 0.3);
+        }
+
+        .tag.severity-critical {
+            background: rgba(239, 68, 68, 0.15);
+            color: var(--critical);
+            border: 1px solid rgba(239, 68, 68, 0.3);
+        }
+
+        .tag.severity-major {
+            background: rgba(245, 158, 11, 0.15);
+            color: var(--warning);
+            border: 1px solid rgba(245, 158, 11, 0.3);
+        }
+
+        .tag.severity-minor {
+            background: rgba(59, 130, 246, 0.15);
+            color: var(--info);
+            border: 1px solid rgba(59, 130, 246, 0.3);
+        }
+
+        .tag.entity {
+            background: rgba(236, 72, 153, 0.12);
+            color: var(--accent);
+            border: 1px solid rgba(236, 72, 153, 0.25);
+        }
+
+        .news-empty {
+            text-align: center;
+            padding: 2rem 1rem;
+            color: var(--text-muted);
+            font-size: 0.8rem;
+        }
+
+        /* Controls */
+        .controls { display: flex; gap: 0.5rem; margin-bottom: 1rem; }
+
+        .control-btn {
+            flex: 1;
+            padding: 0.75rem;
+            background: var(--bg-elevated);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            color: var(--text-primary);
+            font-family: 'Sora', sans-serif;
+            font-size: 0.8rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+        }
+
+        .control-btn:hover {
+            border-color: var(--primary);
+            background: rgba(168, 85, 247, 0.1);
+        }
+
+        .control-btn.primary {
+            background: var(--brand-gradient);
+            border: none;
+            color: white;
+        }
+
+        .control-btn.primary:hover { filter: brightness(1.15); }
+
+        /* Sidebar */
+        .sidebar { display: flex; flex-direction: column; gap: 1rem; }
+
+        .model-info {
+            background: var(--bg-elevated);
+            border-radius: 12px;
+            padding: 1rem;
+        }
+
+        .model-header {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            margin-bottom: 1rem;
+        }
+
+        .model-icon {
+            width: 48px; height: 48px;
+            background: var(--brand-gradient);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.3rem;
+        }
+
+        .model-name { font-size: 1rem; font-weight: 700; }
+
+        .model-version {
+            font-size: 0.7rem;
+            color: var(--text-muted);
+            font-family: 'Fira Code', monospace;
+        }
+
+        .model-stats {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 0.5rem;
+        }
+
+        .model-stat {
+            background: var(--bg-dark);
+            border-radius: 8px;
+            padding: 0.75rem;
+            text-align: center;
+        }
+
+        .model-stat-value {
+            font-size: 1.2rem;
+            font-weight: 700;
+            font-family: 'Fira Code', monospace;
+            color: var(--primary);
+        }
+
+        .model-stat-label {
+            font-size: 0.6rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        /* Category Distribution */
+        .category-chart {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .category-row {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .category-label {
+            font-size: 0.72rem;
+            width: 120px;
+            color: var(--text-secondary);
+            display: flex;
+            align-items: center;
+            gap: 0.3rem;
+        }
+
+        .category-bar-container {
+            flex: 1;
+            height: 18px;
+            background: var(--bg-dark);
+            border-radius: 4px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .category-bar {
+            height: 100%;
+            border-radius: 4px;
+            transition: width 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+            display: flex;
+            align-items: center;
+            padding-left: 6px;
+            font-size: 0.6rem;
+            font-weight: 700;
+            font-family: 'Fira Code', monospace;
+            color: white;
+        }
+
+        .category-bar.geopolitical { background: linear-gradient(90deg, #a855f7, #c084fc); }
+        .category-bar.labor { background: linear-gradient(90deg, #ec4899, #f472b6); }
+        .category-bar.disaster { background: linear-gradient(90deg, #ef4444, #f87171); }
+        .category-bar.esg { background: linear-gradient(90deg, #f59e0b, #fbbf24); }
+        .category-bar.fraud { background: linear-gradient(90deg, #8b5cf6, #a78bfa); }
+        .category-bar.logistics { background: linear-gradient(90deg, #3b82f6, #60a5fa); }
+
+        /* Supplier Watchlist */
+        .watchlist-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0.7rem;
+            background: var(--bg-dark);
+            border-radius: 10px;
+            margin-bottom: 0.4rem;
+            border-left: 3px solid transparent;
+            transition: all 0.3s;
+            cursor: pointer;
+        }
+
+        .watchlist-item:hover {
+            border-left-color: var(--primary);
+            transform: translateX(2px);
+        }
+
+        .watchlist-item.alert {
+            border-left-color: var(--critical);
+            background: linear-gradient(90deg, rgba(239, 68, 68, 0.08), var(--bg-dark));
+        }
+
+        .watchlist-info { flex: 1; }
+
+        .watchlist-name {
+            font-size: 0.82rem;
+            font-weight: 600;
+            margin-bottom: 0.2rem;
+        }
+
+        .watchlist-meta {
+            font-size: 0.65rem;
+            color: var(--text-muted);
+            font-family: 'Fira Code', monospace;
+        }
+
+        .watchlist-score {
+            text-align: right;
+        }
+
+        .watchlist-risk {
+            font-size: 1rem;
+            font-weight: 700;
+            font-family: 'Fira Code', monospace;
+        }
+
+        .watchlist-risk.high { color: var(--critical); }
+        .watchlist-risk.med { color: var(--warning); }
+        .watchlist-risk.low { color: var(--safe); }
+
+        .watchlist-trend {
+            font-size: 0.6rem;
+            color: var(--text-muted);
+        }
+
+        .watchlist-trend.up { color: var(--critical); }
+
+        /* Entity Extraction */
+        .entity-panel {
+            background: var(--bg-elevated);
+            border-radius: 12px;
+            padding: 1rem;
+            max-height: 260px;
+            overflow-y: auto;
+        }
+
+        .entity-section {
+            margin-bottom: 0.8rem;
+        }
+
+        .entity-section-title {
+            font-size: 0.65rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 0.4rem;
+            font-weight: 600;
+        }
+
+        .entity-chips {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.3rem;
+        }
+
+        .entity-chip {
+            padding: 3px 9px;
+            background: var(--bg-dark);
+            border: 1px solid var(--border);
+            border-radius: 5px;
+            font-size: 0.7rem;
+            font-family: 'Fira Code', monospace;
+            animation: chipFade 0.5s ease;
+        }
+
+        @keyframes chipFade {
+            from { opacity: 0; transform: scale(0.9); }
+            to { opacity: 1; transform: scale(1); }
+        }
+
+        .entity-chip.supplier { border-color: var(--accent); color: var(--accent); }
+        .entity-chip.location { border-color: var(--primary); color: var(--primary); }
+        .entity-chip.event { border-color: var(--warning); color: var(--warning); }
+
+        /* Toast */
+        .toast {
+            position: fixed;
+            bottom: 1.5rem; right: 1.5rem;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 0.85rem 1.25rem;
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+            box-shadow: 0 15px 50px rgba(0,0,0,0.6);
+            transform: translateY(100px);
+            opacity: 0;
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            z-index: 1000;
+        }
+
+        .toast.show { transform: translateY(0); opacity: 1; }
+
+        .toast-icon { font-size: 1.3rem; }
+        .toast-title { font-size: 0.85rem; font-weight: 600; }
+        .toast-message { font-size: 0.7rem; color: var(--text-muted); }
+
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: var(--bg-dark); }
+        ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
+    </style>
+</head>
+<body>
+    <header class="header">
+        <div class="header-content">
+            <div class="logo">
+                <div class="logo-icon">📡</div>
+                <div>
+                    <div class="logo-text">SupplierSentry</div>
+                    <div class="logo-subtitle">QIMA Signals NLP Layer</div>
+                </div>
+            </div>
+            <div class="header-badges">
+                <span class="badge live">● Monitoring</span>
+                <span class="badge">Multi-Lingual BERT</span>
+                <span class="badge">50K feeds/hour</span>
+                <span class="badge">200+ countries</span>
+            </div>
+        </div>
+    </header>
+
+    <main class="main">
+        <div class="hero">
+            <h1>🌍 Supplier-Level Adverse Event Intelligence</h1>
+            <p>Streams 50,000 news articles per hour, extracts supplier-specific incidents, and alerts auditors in real-time</p>
+        </div>
+
+        <div class="workspace">
+            <div class="card">
+                <div class="card-header">
+                    <h3 class="card-title">🗺️ Global Incident Map</h3>
+                    <span style="font-size: 0.7rem; color: var(--text-muted); font-family: 'Fira Code';" id="lastUpdate">Last update: —</span>
+                </div>
+                <div class="card-body">
+                    <div class="map-container">
+                        <svg class="world-map" viewBox="0 0 1000 500" xmlns="http://www.w3.org/2000/svg">
+                            <!-- Simplified world map paths -->
+                            <g id="countries">
+                                <!-- North America -->
+                                <path class="country-path" d="M 50 100 L 280 80 L 300 180 L 250 250 L 100 230 L 60 180 Z"/>
+                                <!-- South America -->
+                                <path class="country-path" d="M 230 280 L 310 270 L 320 400 L 270 450 L 240 400 Z"/>
+                                <!-- Europe -->
+                                <path class="country-path" d="M 450 90 L 560 80 L 580 160 L 510 190 L 460 170 Z"/>
+                                <!-- Africa -->
+                                <path class="country-path" d="M 460 200 L 580 200 L 600 360 L 520 390 L 470 340 Z"/>
+                                <!-- Asia -->
+                                <path class="country-path" d="M 580 80 L 860 100 L 880 250 L 780 280 L 620 230 L 580 160 Z"/>
+                                <!-- Southeast Asia / India -->
+                                <path class="country-path" d="M 680 240 L 810 260 L 820 340 L 720 350 L 700 290 Z"/>
+                                <!-- Australia -->
+                                <path class="country-path" d="M 820 370 L 930 360 L 940 430 L 850 440 Z"/>
+                            </g>
+                            <g id="incidents"></g>
+                        </svg>
+                        <div class="map-stats-bar">
+                            <div class="stat-item">
+                                <div class="stat-value feeds" id="feedsProcessed">0</div>
+                                <div class="stat-label">Feeds Processed</div>
+                            </div>
+                            <div class="stat-item">
+                                <div class="stat-value incidents" id="incidentCount">0</div>
+                                <div class="stat-label">Incidents</div>
+                            </div>
+                            <div class="stat-item">
+                                <div class="stat-value suppliers" id="suppliersImpacted">0</div>
+                                <div class="stat-label">Suppliers Impacted</div>
+                            </div>
+                            <div class="stat-item">
+                                <div class="stat-value languages" id="languagesCount">0</div>
+                                <div class="stat-label">Languages</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="controls">
+                        <button class="control-btn primary" id="monitorBtn" onclick="toggleMonitoring()">
+                            <span id="monitorIcon">📡</span>
+                            <span id="monitorText">Start Monitoring</span>
+                        </button>
+                        <button class="control-btn" onclick="injectCritical()">
+                            🚨 Inject Crisis Event
+                        </button>
+                        <button class="control-btn" onclick="resetMonitoring()">
+                            🔄 Reset
+                        </button>
+                    </div>
+
+                    <div class="news-stream" id="newsStream">
+                        <div class="news-empty">Start monitoring to see classified incidents stream in</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="sidebar">
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title">🧠 NLP Pipeline</h3>
+                    </div>
+                    <div class="card-body">
+                        <div class="model-info">
+                            <div class="model-header">
+                                <div class="model-icon">📡</div>
+                                <div>
+                                    <div class="model-name">SentryNLP-v4</div>
+                                    <div class="model-version">mBERT + NER + Geocoder</div>
+                                </div>
+                            </div>
+                            <div class="model-stats">
+                                <div class="model-stat">
+                                    <div class="model-stat-value" id="pipelineLatency">—</div>
+                                    <div class="model-stat-label">Latency (ms)</div>
+                                </div>
+                                <div class="model-stat">
+                                    <div class="model-stat-value">91%</div>
+                                    <div class="model-stat-label">F1 Score</div>
+                                </div>
+                                <div class="model-stat">
+                                    <div class="model-stat-value">104</div>
+                                    <div class="model-stat-label">Languages</div>
+                                </div>
+                                <div class="model-stat">
+                                    <div class="model-stat-value">6</div>
+                                    <div class="model-stat-label">Event Classes</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title">📊 Category Distribution</h3>
+                    </div>
+                    <div class="card-body">
+                        <div class="category-chart" id="categoryChart">
+                            <div class="category-row">
+                                <span class="category-label">🏛️ Geopolitical</span>
+                                <div class="category-bar-container">
+                                    <div class="category-bar geopolitical" id="bar-geopolitical" style="width: 0%">0</div>
+                                </div>
+                            </div>
+                            <div class="category-row">
+                                <span class="category-label">👷 Labor</span>
+                                <div class="category-bar-container">
+                                    <div class="category-bar labor" id="bar-labor" style="width: 0%">0</div>
+                                </div>
+                            </div>
+                            <div class="category-row">
+                                <span class="category-label">🌋 Disaster</span>
+                                <div class="category-bar-container">
+                                    <div class="category-bar disaster" id="bar-disaster" style="width: 0%">0</div>
+                                </div>
+                            </div>
+                            <div class="category-row">
+                                <span class="category-label">🌱 ESG</span>
+                                <div class="category-bar-container">
+                                    <div class="category-bar esg" id="bar-esg" style="width: 0%">0</div>
+                                </div>
+                            </div>
+                            <div class="category-row">
+                                <span class="category-label">💸 Fraud</span>
+                                <div class="category-bar-container">
+                                    <div class="category-bar fraud" id="bar-fraud" style="width: 0%">0</div>
+                                </div>
+                            </div>
+                            <div class="category-row">
+                                <span class="category-label">🚢 Logistics</span>
+                                <div class="category-bar-container">
+                                    <div class="category-bar logistics" id="bar-logistics" style="width: 0%">0</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title">🎯 Entity Extraction</h3>
+                        <span style="font-size: 0.65rem; color: var(--text-muted);" id="entityStatus">Awaiting signals</span>
+                    </div>
+                    <div class="card-body">
+                        <div class="entity-panel" id="entityPanel">
+                            <div style="color: var(--text-muted); font-size: 0.8rem; text-align: center; padding: 1rem;">
+                                Extracted entities will appear here
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title">⚠️ Supplier Watchlist</h3>
+                        <span style="font-size: 0.65rem; color: var(--text-muted);" id="watchlistCount">0 alerts</span>
+                    </div>
+                    <div class="card-body" id="watchlistContainer"></div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <div class="toast" id="toast">
+        <span class="toast-icon">✅</span>
+        <div class="toast-content">
+            <div class="toast-title" id="toastTitle">Success!</div>
+            <div class="toast-message" id="toastMessage">Done</div>
+        </div>
+    </div>
+
+    <script>
+        // Coordinates roughly mapped to SVG viewBox 1000x500
+        const INCIDENT_TEMPLATES = [
+            {
+                title: 'Textile factory fire in Dhaka injures 12 workers, production halted',
+                source: 'Reuters', lang: 'en', category: 'disaster', severity: 'critical',
+                location: 'Dhaka, Bangladesh', x: 720, y: 220,
+                suppliers: ['Dhaka Apparel Co.'],
+                entities: { supplier: ['Dhaka Apparel Co.'], location: ['Dhaka', 'Bangladesh'], event: ['factory fire', 'workers injured'] }
+            },
+            {
+                title: 'Grève des ouvriers au Maroc: usine textile fermée 3 jours',
+                source: 'Le Monde', lang: 'fr', category: 'labor', severity: 'major',
+                location: 'Casablanca, Morocco', x: 490, y: 200,
+                suppliers: ['Casablanca Foods'],
+                entities: { supplier: ['Casablanca Foods'], location: ['Casablanca', 'Maroc'], event: ['grève', 'fermée'] }
+            },
+            {
+                title: '广东省将实施新的环保法规 影响多家纺织厂',
+                source: 'Xinhua', lang: 'zh', category: 'esg', severity: 'major',
+                location: 'Guangdong, China', x: 820, y: 210,
+                suppliers: ['Shenzhen Textiles'],
+                entities: { supplier: ['Shenzhen Textiles'], location: ['广东', 'China'], event: ['环保法规', 'new regulations'] }
+            },
+            {
+                title: 'Port of Chittagong backlog grows to 14 days amid worker shortage',
+                source: 'Bloomberg', lang: 'en', category: 'logistics', severity: 'major',
+                location: 'Chittagong, Bangladesh', x: 730, y: 230,
+                suppliers: ['Dhaka Apparel Co.'],
+                entities: { supplier: ['Dhaka Apparel Co.'], location: ['Chittagong', 'Bangladesh'], event: ['port backlog', 'shortage'] }
+            },
+            {
+                title: 'Vietnam electronics maker under child labor investigation',
+                source: 'FT', lang: 'en', category: 'labor', severity: 'critical',
+                location: 'Ho Chi Minh City, Vietnam', x: 790, y: 240,
+                suppliers: ['Ho Chi Minh Footwear'],
+                entities: { supplier: ['Ho Chi Minh Footwear'], location: ['Ho Chi Minh City', 'Vietnam'], event: ['child labor', 'investigation'] }
+            },
+            {
+                title: 'Tamil Nadu textile mills face water crisis, output to fall 20%',
+                source: 'Times of India', lang: 'en', category: 'disaster', severity: 'major',
+                location: 'Tirupur, India', x: 720, y: 245,
+                suppliers: ['Tirupur Knits'],
+                entities: { supplier: ['Tirupur Knits'], location: ['Tamil Nadu', 'India'], event: ['water crisis', 'drought'] }
+            },
+            {
+                title: 'Türkiye deri fabrikasında kimyasal sızıntı: 5 yaralı',
+                source: 'Hürriyet', lang: 'tr', category: 'disaster', severity: 'critical',
+                location: 'Istanbul, Türkiye', x: 570, y: 165,
+                suppliers: ['Istanbul Leather'],
+                entities: { supplier: ['Istanbul Leather'], location: ['İstanbul', 'Türkiye'], event: ['kimyasal sızıntı', 'chemical leak'] }
+            },
+            {
+                title: 'Bangkok toy manufacturer cleared in safety audit, rating upgraded',
+                source: 'Bangkok Post', lang: 'en', category: 'esg', severity: 'minor',
+                location: 'Bangkok, Thailand', x: 790, y: 235,
+                suppliers: ['Bangkok Toys Ltd'],
+                entities: { supplier: ['Bangkok Toys Ltd'], location: ['Bangkok', 'Thailand'], event: ['safety audit', 'rating upgraded'] }
+            },
+            {
+                title: 'Indonesian election protests spread to industrial zones in Jakarta',
+                source: 'Jakarta Post', lang: 'en', category: 'geopolitical', severity: 'major',
+                location: 'Jakarta, Indonesia', x: 820, y: 320,
+                suppliers: ['Jakarta Electronics'],
+                entities: { supplier: ['Jakarta Electronics'], location: ['Jakarta', 'Indonesia'], event: ['protests', 'industrial zones'] }
+            },
+            {
+                title: 'Reportan fraude en documentos de exportación en Guadalajara',
+                source: 'El País', lang: 'es', category: 'fraud', severity: 'major',
+                location: 'Guadalajara, Mexico', x: 200, y: 210,
+                suppliers: ['Guadalajara Mfg'],
+                entities: { supplier: ['Guadalajara Mfg'], location: ['Guadalajara', 'México'], event: ['fraude', 'documentos de exportación'] }
+            },
+            {
+                title: 'EU deforestation rules: Portuguese ceramics suppliers compliant',
+                source: 'EURACTIV', lang: 'en', category: 'esg', severity: 'minor',
+                location: 'Porto, Portugal', x: 450, y: 130,
+                suppliers: ['Porto Ceramics'],
+                entities: { supplier: ['Porto Ceramics'], location: ['Porto', 'Portugal'], event: ['EU deforestation', 'compliant'] }
+            }
+        ];
+
+        const INITIAL_SUPPLIERS = [
+            { name: 'Shenzhen Textiles', country: '🇨🇳 CN', score: 42, trend: 'stable' },
+            { name: 'Dhaka Apparel Co.', country: '🇧🇩 BD', score: 38, trend: 'stable' },
+            { name: 'Tirupur Knits', country: '🇮🇳 IN', score: 65, trend: 'stable' },
+            { name: 'Istanbul Leather', country: '🇹🇷 TR', score: 58, trend: 'stable' },
+            { name: 'Ho Chi Minh Footwear', country: '🇻🇳 VN', score: 71, trend: 'stable' },
+            { name: 'Bangkok Toys Ltd', country: '🇹🇭 TH', score: 84, trend: 'stable' },
+            { name: 'Jakarta Electronics', country: '🇮🇩 ID', score: 55, trend: 'stable' },
+            { name: 'Guadalajara Mfg', country: '🇲🇽 MX', score: 76, trend: 'stable' },
+            { name: 'Casablanca Foods', country: '🇲🇦 MA', score: 68, trend: 'stable' },
+            { name: 'Porto Ceramics', country: '🇵🇹 PT', score: 89, trend: 'stable' }
+        ];
+
+        let suppliers = JSON.parse(JSON.stringify(INITIAL_SUPPLIERS));
+        let monitoring = false;
+        let monitorInterval = null;
+        let feedsProcessed = 0;
+        let totalIncidents = 0;
+        let languagesSeen = new Set();
+        let categoryCounts = { geopolitical: 0, labor: 0, disaster: 0, esg: 0, fraud: 0, logistics: 0 };
+
+        function init() {
+            renderWatchlist();
+        }
+
+        function renderWatchlist() {
+            const container = document.getElementById('watchlistContainer');
+            const sorted = [...suppliers].sort((a, b) => a.score - b.score);
+            container.innerHTML = sorted.slice(0, 6).map(s => {
+                const riskClass = s.score < 50 ? 'high' : s.score < 75 ? 'med' : 'low';
+                const alertClass = s.trend === 'up' ? 'alert' : '';
+                const trendIcon = s.trend === 'up' ? '▲ rising' : 'stable';
+                return `
+                    <div class="watchlist-item ${alertClass}">
+                        <div class="watchlist-info">
+                            <div class="watchlist-name">${s.name}</div>
+                            <div class="watchlist-meta">${s.country}</div>
+                        </div>
+                        <div class="watchlist-score">
+                            <div class="watchlist-risk ${riskClass}">${s.score}</div>
+                            <div class="watchlist-trend ${s.trend === 'up' ? 'up' : ''}">${trendIcon}</div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            const alerts = suppliers.filter(s => s.trend === 'up').length;
+            document.getElementById('watchlistCount').textContent = `${alerts} alerts`;
+        }
+
+        function toggleMonitoring() {
+            if (monitoring) stopMonitoring();
+            else startMonitoring();
+        }
+
+        function startMonitoring() {
+            monitoring = true;
+            document.getElementById('monitorIcon').textContent = '⏸️';
+            document.getElementById('monitorText').textContent = 'Pause Monitoring';
+            document.getElementById('newsStream').innerHTML = '';
+
+            // Feed counter
+            const feedCounter = setInterval(() => {
+                if (!monitoring) { clearInterval(feedCounter); return; }
+                feedsProcessed += Math.floor(12 + Math.random() * 25);
+                document.getElementById('feedsProcessed').textContent = feedsProcessed.toLocaleString();
+            }, 500);
+
+            monitorInterval = setInterval(() => {
+                ingestIncident();
+            }, 2200);
+
+            showToast('📡 Monitoring Active', 'Ingesting feeds from 200+ sources');
+        }
+
+        function stopMonitoring() {
+            monitoring = false;
+            document.getElementById('monitorIcon').textContent = '📡';
+            document.getElementById('monitorText').textContent = 'Resume Monitoring';
+            if (monitorInterval) clearInterval(monitorInterval);
+            showToast('Monitoring Paused', 'Pipeline suspended');
+        }
+
+        function ingestIncident(forceCritical = false) {
+            let candidates = INCIDENT_TEMPLATES;
+            if (forceCritical) {
+                candidates = INCIDENT_TEMPLATES.filter(i => i.severity === 'critical');
+            }
+            const incident = candidates[Math.floor(Math.random() * candidates.length)];
+
+            // Update pipeline latency
+            document.getElementById('pipelineLatency').textContent = Math.floor(45 + Math.random() * 80);
+
+            // Add news item
+            addNewsItem(incident);
+
+            // Add map marker
+            addMapMarker(incident);
+
+            // Update entities
+            updateEntities(incident);
+
+            // Update stats
+            totalIncidents++;
+            languagesSeen.add(incident.lang);
+            categoryCounts[incident.category]++;
+
+            document.getElementById('incidentCount').textContent = totalIncidents;
+            document.getElementById('languagesCount').textContent = languagesSeen.size;
+
+            // Suppliers impacted
+            const impactedSet = new Set();
+            incident.suppliers.forEach(s => impactedSet.add(s));
+            document.getElementById('suppliersImpacted').textContent =
+                Math.max(parseInt(document.getElementById('suppliersImpacted').textContent), impactedSet.size * Math.ceil(totalIncidents / 3));
+
+            updateCategoryChart();
+
+            // Update supplier watchlist
+            incident.suppliers.forEach(supplierName => {
+                const s = suppliers.find(x => x.name === supplierName);
+                if (s) {
+                    const delta = incident.severity === 'critical' ? 15 : incident.severity === 'major' ? 7 : 2;
+                    s.score = Math.max(0, s.score - delta);
+                    if (incident.severity !== 'minor') s.trend = 'up';
+                }
+            });
+            renderWatchlist();
+
+            // Last update
+            const now = new Date();
+            document.getElementById('lastUpdate').textContent = `Last update: ${now.toTimeString().slice(0, 8)}`;
+        }
+
+        function addNewsItem(incident) {
+            const stream = document.getElementById('newsStream');
+            const item = document.createElement('div');
+            item.className = `news-item ${incident.severity === 'critical' ? 'critical' : incident.severity === 'major' ? 'warning' : 'info'}`;
+            const now = new Date();
+
+            const supplierTags = incident.suppliers.map(s => `<span class="tag entity">🏭 ${s}</span>`).join('');
+
+            item.innerHTML = `
+                <div class="news-header">
+                    <span class="news-source">📰 ${incident.source} · ${incident.lang.toUpperCase()} · 📍 ${incident.location}</span>
+                    <span class="news-time">${now.toTimeString().slice(0, 5)}</span>
+                </div>
+                <div class="news-title">${incident.title}</div>
+                <div class="news-tags">
+                    <span class="tag category">${incident.category}</span>
+                    <span class="tag severity-${incident.severity}">${incident.severity}</span>
+                    ${supplierTags}
+                </div>
+            `;
+            stream.insertBefore(item, stream.firstChild);
+
+            // Limit to 12 items
+            while (stream.children.length > 12) {
+                stream.removeChild(stream.lastChild);
+            }
+        }
+
+        function addMapMarker(incident) {
+            const group = document.getElementById('incidents');
+            const marker = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+            marker.setAttribute('class', 'incident-marker');
+
+            const color = incident.severity === 'critical' ? '#ef4444' : incident.severity === 'major' ? '#f59e0b' : '#3b82f6';
+
+            marker.innerHTML = `
+                <circle class="pulse-ring" cx="${incident.x}" cy="${incident.y}" r="4" fill="none" stroke="${color}" stroke-width="2"/>
+                <circle cx="${incident.x}" cy="${incident.y}" r="4" fill="${color}">
+                    <title>${incident.title}</title>
+                </circle>
+            `;
+            group.appendChild(marker);
+
+            // Age out old markers (keep latest 15)
+            while (group.children.length > 15) {
+                group.removeChild(group.firstChild);
+            }
+        }
+
+        function updateEntities(incident) {
+            const panel = document.getElementById('entityPanel');
+            panel.innerHTML = `
+                <div class="entity-section">
+                    <div class="entity-section-title">🏭 Suppliers</div>
+                    <div class="entity-chips">
+                        ${incident.entities.supplier.map(s => `<span class="entity-chip supplier">${s}</span>`).join('')}
+                    </div>
+                </div>
+                <div class="entity-section">
+                    <div class="entity-section-title">📍 Locations</div>
+                    <div class="entity-chips">
+                        ${incident.entities.location.map(l => `<span class="entity-chip location">${l}</span>`).join('')}
+                    </div>
+                </div>
+                <div class="entity-section">
+                    <div class="entity-section-title">⚡ Events</div>
+                    <div class="entity-chips">
+                        ${incident.entities.event.map(e => `<span class="entity-chip event">${e}</span>`).join('')}
+                    </div>
+                </div>
+            `;
+            document.getElementById('entityStatus').textContent =
+                `${incident.lang.toUpperCase()} · ${incident.entities.supplier.length + incident.entities.location.length + incident.entities.event.length} entities`;
+        }
+
+        function updateCategoryChart() {
+            const max = Math.max(...Object.values(categoryCounts), 1);
+            Object.keys(categoryCounts).forEach(cat => {
+                const pct = (categoryCounts[cat] / max) * 100;
+                const bar = document.getElementById(`bar-${cat}`);
+                bar.style.width = pct + '%';
+                bar.textContent = categoryCounts[cat];
+            });
+        }
+
+        function injectCritical() {
+            if (!monitoring) {
+                showToast('Not monitoring', 'Start monitoring first');
+                return;
+            }
+            ingestIncident(true);
+            showToast('🚨 Crisis Event Injected', 'High-severity alert dispatched');
+        }
+
+        function resetMonitoring() {
+            stopMonitoring();
+            suppliers = JSON.parse(JSON.stringify(INITIAL_SUPPLIERS));
+            feedsProcessed = 0;
+            totalIncidents = 0;
+            languagesSeen = new Set();
+            categoryCounts = { geopolitical: 0, labor: 0, disaster: 0, esg: 0, fraud: 0, logistics: 0 };
+
+            document.getElementById('feedsProcessed').textContent = '0';
+            document.getElementById('incidentCount').textContent = '0';
+            document.getElementById('suppliersImpacted').textContent = '0';
+            document.getElementById('languagesCount').textContent = '0';
+            document.getElementById('pipelineLatency').textContent = '—';
+            document.getElementById('lastUpdate').textContent = 'Last update: —';
+            document.getElementById('newsStream').innerHTML = '<div class="news-empty">Start monitoring to see classified incidents stream in</div>';
+            document.getElementById('incidents').innerHTML = '';
+            document.getElementById('entityPanel').innerHTML = '<div style="color: var(--text-muted); font-size: 0.8rem; text-align: center; padding: 1rem;">Extracted entities will appear here</div>';
+            document.getElementById('entityStatus').textContent = 'Awaiting signals';
+
+            updateCategoryChart();
+            renderWatchlist();
+            showToast('Reset Complete', 'Pipeline cleared');
+        }
+
+        function showToast(title, message) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toastTitle').textContent = title;
+            document.getElementById('toastMessage').textContent = message;
+            toast.classList.add('show');
+            setTimeout(() => toast.classList.remove('show'), 3000);
+        }
+
+        init();
+    </script>
+</body>
+</html>
